@@ -182,8 +182,12 @@ printf '#!/bin/bash\nset -eu\ntest "$(bin/hello)" = hello\n' > scripts/check.sh
 printf '#!/bin/sh\necho hello\n' > bin/hello; chmod +x bin/hello; sed -i 's/- \[ \]/- [x]/' openspec/changes/add-hello/tasks.md
 git add -A && git commit -q -m "feat: hello"; sync
 check "finished feature joins test" git merge-base --is-ancestor feat/add-hello test
+printf 'scratch\n' > untracked-note.txt
 ock ship > "$LOG/ship.txt" 2>&1
 check "ship opens the PR" grep -q "PR opened" "$LOG/ship.txt"
+check "ship notes untracked files" grep -q "untracked, not shipped:.*untracked-note.txt" "$LOG/ship.txt"
+check "untracked file is not shipped" bash -c "! git -C '$GH/repos/demo.git' cat-file -e feat/add-hello:untracked-note.txt 2>/dev/null"
+rm -f untracked-note.txt
 check "ship archived the change" test -d "$(ls -d openspec/changes/archive/*-add-hello 2>/dev/null | head -n1)"
 check "PR body carries the proposal" grep -q '^### Why' "$GH/prs/feat_add-hello"
 ock branch fix/greeting >/dev/null 2>&1; echo "greeting fix" > GREETING.md; git add GREETING.md; git commit -q -m "fix: greeting"; sync

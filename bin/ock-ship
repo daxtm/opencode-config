@@ -36,8 +36,12 @@ while read -r line; do
 	"branch refs/heads/$branch") checkout="$wt" ;;
 	esac
 done < <(G worktree list --porcelain)
-if [[ -n "$checkout" && -n "$(git -C "$checkout" status --porcelain)" ]]; then
+if [[ -n "$checkout" && -n "$(git -C "$checkout" status --porcelain --untracked-files=no)" ]]; then
 	die "uncommitted changes on $branch in $checkout — commit them first (/commit)"
+fi
+if [[ -n "$checkout" ]]; then
+	mapfile -t untracked < <(git -C "$checkout" ls-files --others --exclude-standard)
+	(( ${#untracked[@]} )) && say "note: untracked, not shipped: ${untracked[*]}"
 fi
 
 G fetch -q --prune origin
